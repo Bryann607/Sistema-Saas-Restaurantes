@@ -1,0 +1,14 @@
+{
+  "name": "adobosaas",
+  "version": "0.1.0",
+  "description": "AdoboSaas — plataforma SaaS multi-restaurante (microservicios + arquitectura hexagonal)",
+  "private": true,
+  "engines": { "node": ">=22.5" },
+  "scripts": {
+    "start": "node start.js",
+    "test": "node --test --test-concurrency=1 tests/*.test.js",
+    "test:pg": "node --test --test-concurrency=1 tests/*.test.js",
+    "reset": "node -e \"require('fs').rmSync('.runtime-data',{recursive:true,force:true});console.log('Datos borrados')\""
+  },
+  "optionalDependencies": { "pg": "^8.13.0" }
+}

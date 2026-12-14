@@ -1,0 +1,32 @@
+# Producción-like: un contenedor por microservicio + PostgreSQL. (NO probado en este entorno: ver README.)
+x-service: &svc
+  build: .
+  restart: unless-stopped
+  depends_on: { postgres: { condition: service_healthy } }
+  environment: &env
+    DB_DRIVER: postgres
+    DATABASE_URL: postgres://adobo:${POSTGRES_PASSWORD:-adobo}@postgres:5432/adobosaas
+    JWT_SECRET: ${JWT_SECRET:?define JWT_SECRET en .env}
+    INTERNAL_KEY: ${INTERNAL_KEY:?define INTERNAL_KEY en .env}
+    SUPERADMIN_EMAIL: ${SUPERADMIN_EMAIL:-superadmin@adobosaas.com}
+    SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:?define SUPERADMIN_PASSWORD en .env}
+    IDENTITY_URL: http://identity:4001
+    TENANT_URL: http://tenant:4002
+    RESTAURANT_URL: http://restaurant:4003
+    SUPPORT_URL: http://support:4004
+    INVENTORY_URL: http://inventory:4005
+    GATEWAY_URL: http://gateway:4000
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment: { POSTGRES_USER: adobo, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-adobo}", POSTGRES_DB: adobosaas }
+    volumes: [ "pgdata:/var/lib/postgresql/data" ]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U adobo -d adobosaas"], interval: 5s, retries: 10 }
+  support:    { <<: *svc, command: ["node", "services/support/index.js"],    environment: { <<: *env, PORT: "4004" } }
+  tenant:     { <<: *svc, command: ["node", "services/tenant/index.js"],     environment: { <<: *env, PORT: "4002" } }
+  identity:   { <<: *svc, command: ["node", "services/identity/index.js"],   environment: { <<: *env, PORT: "4001" } }
+  restaurant: { <<: *svc, command: ["node", "services/restaurant/index.js"], environment: { <<: *env, PORT: "4003" } }
+  inventory:     { <<: *svc, command: ["node", "services/inventory/index.js"],  environment: { <<: *env, PORT: "4005" } }
+  gateway:    { <<: *svc, command: ["node", "services/gateway/index.js"],    environment: { <<: *env, PORT: "4000" }, ports: ["4000:4000"] }
+volumes: { pgdata: {} }
